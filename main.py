@@ -99,6 +99,36 @@ def get_basic_transform_matrix(dt: float | int, speed: float | int, t: 'Transfor
                        [sin(dt * speed), cos(dt * speed), 0, 0],
                        [0, 0, 1, 0],
                        [0, 0, 0, 1]])
+    elif t == TransformType.MOVE_ON_X:
+        m = np.matrix([[1, 0, 0, 0],
+                       [0, 1, 0, 0],
+                       [0, 0, 1, 0],
+                       [speed * dt, 0, 0, 1]])
+    elif t == TransformType.MOVE_ANTI_X:
+        m = np.matrix([[1, 0, 0, 0],
+                       [0, 1, 0, 0],
+                       [0, 0, 1, 0],
+                       [-speed * dt, 0, 0, 1]])
+    elif t == TransformType.MOVE_ON_Y:
+        m = np.matrix([[1, 0, 0, 0],
+                       [0, 1, 0, 0],
+                       [0, 0, 1, 0],
+                       [0, speed * dt, 0, 1]])
+    elif t == TransformType.MOVE_ANTI_Y:
+        m = np.matrix([[1, 0, 0, 0],
+                       [0, 1, 0, 0],
+                       [0, 0, 1, 0],
+                       [0, -speed * dt, 0, 1]])
+    elif t == TransformType.MOVE_ON_Z:
+        m = np.matrix([[1, 0, 0, 0],
+                       [0, 1, 0, 0],
+                       [0, 0, 1, 0],
+                       [0, 0, speed * dt, 1]])
+    elif t == TransformType.MOVE_ANTI_Z:
+        m = np.matrix([[1, 0, 0, 0],
+                       [0, 1, 0, 0],
+                       [0, 0, 1, 0],
+                       [0, 0, -speed * dt, 1]])
     return m
 
 
@@ -625,8 +655,15 @@ def main():
             pg.K_z: TransformType.ROTATION_Z_CW,
             pg.K_c: TransformType.ROTATION_Z_CCW,
             pg.K_w: TransformType.SCALE_INCREASE,
-            pg.K_s: TransformType.SCALE_DECREASE
+            pg.K_s: TransformType.SCALE_DECREASE,
+            pg.K_r: TransformType.MOVE_ON_X,
+            pg.K_t: TransformType.MOVE_ANTI_X,
+            pg.K_f: TransformType.MOVE_ON_Y,
+            pg.K_g: TransformType.MOVE_ANTI_Y,
+            pg.K_v: TransformType.MOVE_ON_Z,
+            pg.K_b: TransformType.MOVE_ANTI_Z,
         }
+
         for key in transforms.keys():
             if pg.key.get_pressed()[key]:
                 transform = get_basic_transform_matrix(dt, speed, transforms[key])
