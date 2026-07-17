@@ -5,8 +5,8 @@ from math import cos, sin, pi
 
 import pygame as pg
 
-SCREEN_WIDTH = 1280
-SCREEN_HEIGHT = 1280
+SCREEN_WIDTH = 2000
+SCREEN_HEIGHT = 2000
 CENTER = (SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
 UNIT = 200
 
@@ -52,6 +52,27 @@ class Vector3(pg.Vector3):
         position = Vector2() + self.x * orientation.vx + self.y * orientation.vy + self.z * orientation.vz
         pg.draw.line(surface, color, CENTER,
                      (CENTER[0] + position.x * UNIT, CENTER[1] + position.y * UNIT), width)
+
+
+class PinholeCamera:
+    def __init__(self, position: Vector3, d: float | int):
+        self.position: Vector3 = position
+        self.d: float | int = d
+
+    def draw_projection(self, surface: pg.Surface, obj: list[tuple[Vector3, Vector3]], orientation: 'Orientation',
+                        color: tuple[int, int, int] = (255, 255, 0), width: int = 3):
+        obj = copy_obj(obj)
+        for face in obj:
+            for point in face:
+                position: 'np.matrix' = np.matmul([point.x, point.y, point.z, 1],
+                                                  np.matrix([[-self.d / point.z, 0, 0, 0],
+                                                             [0, -self.d / point.z, 0, 0],
+                                                             [0, 0, -self.d / point.z, 0],
+                                                             [0, 0, 0, 1]]))
+                point.x = position.item(0)
+                point.y = position.item(1)
+                point.z = position.item(2)
+        draw_obj(surface, orientation, obj, color, width)
 
 
 def get_basic_transform_matrix(dt: float | int, speed: float | int, t: 'TransformType') -> np.matrix:
@@ -132,6 +153,18 @@ def get_basic_transform_matrix(dt: float | int, speed: float | int, t: 'Transfor
     return m
 
 
+def draw_obj(surface: pg.Surface, orientation: 'Orientation', obj: list[tuple[Vector3, Vector3]],
+             color: tuple[int, int, int] = (255, 255, 255), width: int = 3):
+    for face in obj:
+        start: 'Vector2' = Vector2() + face[0].x * orientation.vx + face[0].y * orientation.vy + face[
+            0].z * orientation.vz
+        end: 'Vector2' = Vector2() + face[1].x * orientation.vx + face[1].y * orientation.vy + face[
+            1].z * orientation.vz
+        pg.draw.line(surface, color,
+                     (CENTER[0] + start.x * UNIT, CENTER[1] + start.y * UNIT),
+                     (CENTER[0] + end.x * UNIT, CENTER[1] + end.y * UNIT), width)
+
+
 def apply_transform(obj: list[tuple[Vector3, Vector3]], transform: np.matrix):
     for face in obj:
         for point in face:
@@ -139,6 +172,13 @@ def apply_transform(obj: list[tuple[Vector3, Vector3]], transform: np.matrix):
             point.x = position.item(0)
             point.y = position.item(1)
             point.z = position.item(2)
+
+
+def copy_obj(obj: list[tuple[Vector3, Vector3]]):
+    new_obj = []
+    for face in obj:
+        new_obj.append((face[0].copy(), face[1].copy()))
+    return new_obj
 
 
 def main():
@@ -637,13 +677,16 @@ def main():
 
     obj: list[tuple[Vector3, Vector3]] = cube
 
-    orientation = Orientation(Vector2(1, 0), Vector2(0, 1), Vector2(.25, .25))
+    pinhole_camera = PinholeCamera(Vector3(0, 0, 0), 1)
+
+    orientation = Orientation(Vector2(.25, .25), Vector2(0, 1), Vector2(1, 0))
+
+    apply_transform(obj, get_basic_transform_matrix(1, 2, TransformType.MOVE_ON_Z))
 
     speed = 1
 
     clock = pg.time.Clock()
     running = True
-    initial_t = False
     while running:
         dt: float = clock.tick(60) / 1000
         transform = np.matrix([[1, 0, 0, 0],
@@ -683,14 +726,9 @@ def main():
 
         apply_transform(obj, transform)
 
-        for face in obj:
-            start: 'Vector2' = Vector2() + face[0].x * orientation.vx + face[0].y * orientation.vy + face[
-                0].z * orientation.vz
-            end: 'Vector2' = Vector2() + face[1].x * orientation.vx + face[1].y * orientation.vy + face[
-                1].z * orientation.vz
-            pg.draw.line(window, (255, 255, 255),
-                         (CENTER[0] + start.x * UNIT, CENTER[1] + start.y * UNIT),
-                         (CENTER[0] + end.x * UNIT, CENTER[1] + end.y * UNIT), 3)
+        draw_obj(window, orientation, obj)
+
+        pinhole_camera.draw_projection(window, obj, orientation)
 
         Vector3(1, 0, 0).draw(window, orientation, (255, 0, 0))
         Vector3(0, 1, 0).draw(window, orientation, (0, 255, 0))
