@@ -65,14 +65,44 @@ class PinholeCamera:
         for face in obj:
             for point in face:
                 position: 'np.matrix' = np.matmul([point.x, point.y, point.z, 1],
-                                                  np.matrix([[-self.d / point.z, 0, 0, 0],
-                                                             [0, -self.d / point.z, 0, 0],
-                                                             [0, 0, -self.d / point.z, 0],
+                                                  np.matrix([[-(abs(self.position.z) + abs(self.d)) / (
+                                                          point.z + abs(self.position.z)), 0, 0, 0],
+                                                             [0, -(abs(self.position.z) + abs(self.d)) / (
+                                                                     point.z + abs(self.position.z)), 0, 0],
+                                                             [0, 0, 0, 0],
                                                              [0, 0, 0, 1]]))
                 point.x = position.item(0)
                 point.y = position.item(1)
                 point.z = position.item(2)
         draw_obj(surface, orientation, obj, color, width)
+        pg.draw.circle(surface, (255, 255, 0), (
+                Vector2(CENTER[0], CENTER[1]) +
+                self.position.x * orientation.vx * UNIT +
+                self.position.y * orientation.vy * UNIT +
+                self.position.z * orientation.vz * UNIT), 5)
+
+    def show_projection(self, surface: pg.Surface, orientation: 'Orientation', obj: list[tuple[Vector3, Vector3]]):
+        pg.draw.rect(surface, (32, 32, 32), (0, 0, SCREEN_WIDTH, SCREEN_HEIGHT))
+        obj = copy_obj(obj)
+        for face in obj:
+            for point in face:
+                position: 'np.matrix' = np.matmul([point.x, point.y, point.z, 1],
+                                                  np.matrix([[-(abs(self.position.z) + abs(self.d)) / (
+                                                          point.z + abs(self.position.z)), 0, 0, 0],
+                                                             [0, -(abs(self.position.z) + abs(self.d)) / (
+                                                                     point.z + abs(self.position.z)), 0, 0],
+                                                             [0, 0, 0, 0],
+                                                             [0, 0, 0, 1]]))
+                point.x = position.item(0)
+                point.y = position.item(1)
+                point.z = position.item(2)
+
+        for face in obj:
+            start: 'Vector2' = Vector2() + face[0].x * Vector2(-1, 0) + face[0].y * Vector2(0, -1)
+            end: 'Vector2' = Vector2() + face[1].x * Vector2(-1, 0) + face[1].y * Vector2(0, -1)
+            pg.draw.line(surface, (255, 255, 255),
+                         (CENTER[0] + start.x * UNIT, CENTER[1] + start.y * UNIT),
+                         (CENTER[0] + end.x * UNIT, CENTER[1] + end.y * UNIT), 3)
 
 
 def get_basic_transform_matrix(dt: float | int, speed: float | int, t: 'TransformType') -> np.matrix:
@@ -675,13 +705,11 @@ def main():
         (Vector3(0.0, 0.7, 0.2), Vector3(0.0, 0.5, 0.5)),
     ]
 
-    obj: list[tuple[Vector3, Vector3]] = cube
+    obj: list[tuple[Vector3, Vector3]] = biplane
 
-    pinhole_camera = PinholeCamera(Vector3(0, 0, 0), 1)
+    pinhole_camera = PinholeCamera(Vector3(0, 0, -5), 1)
 
     orientation = Orientation(Vector2(.25, .25), Vector2(0, 1), Vector2(1, 0))
-
-    apply_transform(obj, get_basic_transform_matrix(1, 2, TransformType.MOVE_ON_Z))
 
     speed = 1
 
@@ -728,12 +756,12 @@ def main():
 
         draw_obj(window, orientation, obj)
 
-        pinhole_camera.draw_projection(window, obj, orientation)
-
         Vector3(1, 0, 0).draw(window, orientation, (255, 0, 0))
         Vector3(0, 1, 0).draw(window, orientation, (0, 255, 0))
         Vector3(0, 0, 1).draw(window, orientation, (0, 0, 255))
 
+        if pg.mouse.get_pressed()[0]:
+            pinhole_camera.show_projection(window, orientation, obj)
         pg.display.flip()
 
 
