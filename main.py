@@ -132,6 +132,15 @@ def get_basic_transform_matrix(dt: float | int, speed: float | int, t: 'Transfor
     return m
 
 
+def apply_transform(obj: list[tuple[Vector3, Vector3]], transform: np.matrix):
+    for face in obj:
+        for point in face:
+            position: 'np.matrix' = np.matmul([point.x, point.y, point.z, 1], transform)
+            point.x = position.item(0)
+            point.y = position.item(1)
+            point.z = position.item(2)
+
+
 def main():
     pg.init()
     window = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pg.NOFRAME)
@@ -626,7 +635,7 @@ def main():
         (Vector3(0.0, 0.7, 0.2), Vector3(0.0, 0.5, 0.5)),
     ]
 
-    obj = cube
+    obj: list[tuple[Vector3, Vector3]] = cube
 
     orientation = Orientation(Vector2(1, 0), Vector2(0, 1), Vector2(.25, .25))
 
@@ -634,6 +643,7 @@ def main():
 
     clock = pg.time.Clock()
     running = True
+    initial_t = False
     while running:
         dt: float = clock.tick(60) / 1000
         transform = np.matrix([[1, 0, 0, 0],
@@ -671,12 +681,7 @@ def main():
         window.fill((32, 32, 32))
         pg.draw.circle(window, (255, 255, 255), CENTER, 3)
 
-        for face in obj:
-            for point in face:
-                position: 'np.matrix' = np.matmul([point.x, point.y, point.z, 1], transform)
-                point.x = position.item(0)
-                point.y = position.item(1)
-                point.z = position.item(2)
+        apply_transform(obj, transform)
 
         for face in obj:
             start: 'Vector2' = Vector2() + face[0].x * orientation.vx + face[0].y * orientation.vy + face[
